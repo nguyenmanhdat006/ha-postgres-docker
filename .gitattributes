@@ -1,0 +1,2 @@
+# Keep Linux line endings for all text files (scripts and configs run on Linux)
+* text=auto eol=lf

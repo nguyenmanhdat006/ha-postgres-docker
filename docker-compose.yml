@@ -1,0 +1,214 @@
+services:
+  # ---------------------------------------------------------------- Server A
+
+  # etcd Node 1 - Distributed key-value store for Patroni cluster coordination
+  etcd1:
+    profiles: ["server-a"]
+    image: ${ETCD_IMAGE}
+    container_name: etcd1
+    command: ["/usr/local/bin/etcd"]
+    env_file: ./etcd/etcd.env
+    environment:
+      - ETCD_NAME=etcd1
+      - ETCD_LISTEN_CLIENT_URLS=http://0.0.0.0:2379
+      - ETCD_ADVERTISE_CLIENT_URLS=http://${SERVER_A_IP}:2379
+      - ETCD_LISTEN_PEER_URLS=http://0.0.0.0:2380
+      - ETCD_INITIAL_ADVERTISE_PEER_URLS=http://${SERVER_A_IP}:2380
+      - ETCD_INITIAL_CLUSTER=etcd1=http://${SERVER_A_IP}:2380,etcd2=http://${SERVER_B_IP}:2380,etcd3=http://${WITNESS_IP}:2382
+    volumes:
+      - etcd1_data:/etcd-data
+    network_mode: host
+    restart: unless-stopped
+
+  # PostgreSQL Node 1 - PostgreSQL 16 + Patroni (ports 5432, 8008)
+  postgres1:
+    profiles: ["server-a"]
+    build:
+      context: ./patroni
+    image: ${PATRONI_IMAGE}
+    pull_policy: never
+    container_name: postgres1
+    environment:
+      - PATRONI_NAME=postgres1
+      - PATRONI_SCOPE=${PATRONI_SCOPE}
+      - PATRONI_NAMESPACE=${PATRONI_NAMESPACE}
+      - PATRONI_ETCD3_HOSTS=${SERVER_A_IP}:2379,${SERVER_B_IP}:2379,${WITNESS_IP}:2381
+      - PATRONI_RESTAPI_LISTEN=0.0.0.0:8008
+      - PATRONI_RESTAPI_CONNECT_ADDRESS=${SERVER_A_IP}:8008
+      - PATRONI_POSTGRESQL_LISTEN=0.0.0.0:5432
+      - PATRONI_POSTGRESQL_CONNECT_ADDRESS=${SERVER_A_IP}:5432
+      - PATRONI_SUPERUSER_USERNAME=postgres
+      - PATRONI_SUPERUSER_PASSWORD=${PATRONI_SUPERUSER_PASSWORD}
+      - PATRONI_REPLICATION_USERNAME=replicator
+      - PATRONI_REPLICATION_PASSWORD=${PATRONI_REPLICATION_PASSWORD}
+    volumes:
+      - postgres1_data:/var/lib/postgresql/data
+      - ./patroni/patroni.yml:/etc/patroni/patroni.yml:ro
+    network_mode: host
+    depends_on:
+      - etcd1
+    stop_grace_period: 60s
+    shm_size: 256m
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "http://localhost:8008/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+    restart: unless-stopped
+
+  # PostgreSQL Node 3 - PostgreSQL 16 + Patroni (ports 5433, 8009)
+  postgres3:
+    profiles: ["server-a"]
+    image: ${PATRONI_IMAGE}
+    pull_policy: never
+    container_name: postgres3
+    environment:
+      - PATRONI_NAME=postgres3
+      - PATRONI_SCOPE=${PATRONI_SCOPE}
+      - PATRONI_NAMESPACE=${PATRONI_NAMESPACE}
+      - PATRONI_ETCD3_HOSTS=${SERVER_A_IP}:2379,${SERVER_B_IP}:2379,${WITNESS_IP}:2381
+      - PATRONI_RESTAPI_LISTEN=0.0.0.0:8009
+      - PATRONI_RESTAPI_CONNECT_ADDRESS=${SERVER_A_IP}:8009
+      - PATRONI_POSTGRESQL_LISTEN=0.0.0.0:5433
+      - PATRONI_POSTGRESQL_CONNECT_ADDRESS=${SERVER_A_IP}:5433
+      - PATRONI_SUPERUSER_USERNAME=postgres
+      - PATRONI_SUPERUSER_PASSWORD=${PATRONI_SUPERUSER_PASSWORD}
+      - PATRONI_REPLICATION_USERNAME=replicator
+      - PATRONI_REPLICATION_PASSWORD=${PATRONI_REPLICATION_PASSWORD}
+    volumes:
+      - postgres3_data:/var/lib/postgresql/data
+      - ./patroni/patroni.yml:/etc/patroni/patroni.yml:ro
+    network_mode: host
+    depends_on:
+      - postgres1
+    stop_grace_period: 60s
+    shm_size: 256m
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "http://localhost:8009/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+    restart: unless-stopped
+
+  # HAProxy - Load balancer for PostgreSQL cluster (5000, 5001, 7000)
+  haproxy-a:
+    profiles: ["server-a"]
+    image: ${HAPROXY_IMAGE}
+    container_name: haproxy
+    environment:
+      - SERVER_A_IP=${SERVER_A_IP}
+      - SERVER_B_IP=${SERVER_B_IP}
+      - HAPROXY_STATS_USER=${HAPROXY_STATS_USER}
+      - HAPROXY_STATS_PASSWORD=${HAPROXY_STATS_PASSWORD}
+    volumes:
+      - ./haproxy/haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro
+    network_mode: host
+    depends_on:
+      - postgres1
+    restart: unless-stopped
+
+  # ---------------------------------------------------------------- Server B
+
+  # etcd Node 2
+  etcd2:
+    profiles: ["server-b"]
+    image: ${ETCD_IMAGE}
+    container_name: etcd2
+    command: ["/usr/local/bin/etcd"]
+    env_file: ./etcd/etcd.env
+    environment:
+      - ETCD_NAME=etcd2
+      - ETCD_LISTEN_CLIENT_URLS=http://0.0.0.0:2379
+      - ETCD_ADVERTISE_CLIENT_URLS=http://${SERVER_B_IP}:2379
+      - ETCD_LISTEN_PEER_URLS=http://0.0.0.0:2380
+      - ETCD_INITIAL_ADVERTISE_PEER_URLS=http://${SERVER_B_IP}:2380
+      - ETCD_INITIAL_CLUSTER=etcd1=http://${SERVER_A_IP}:2380,etcd2=http://${SERVER_B_IP}:2380,etcd3=http://${WITNESS_IP}:2382
+    volumes:
+      - etcd2_data:/etcd-data
+    network_mode: host
+    restart: unless-stopped
+
+  # PostgreSQL Node 2 - PostgreSQL 16 + Patroni (ports 5432, 8008)
+  postgres2:
+    profiles: ["server-b"]
+    build:
+      context: ./patroni
+    image: ${PATRONI_IMAGE}
+    pull_policy: never
+    container_name: postgres2
+    environment:
+      - PATRONI_NAME=postgres2
+      - PATRONI_SCOPE=${PATRONI_SCOPE}
+      - PATRONI_NAMESPACE=${PATRONI_NAMESPACE}
+      - PATRONI_ETCD3_HOSTS=${SERVER_A_IP}:2379,${SERVER_B_IP}:2379,${WITNESS_IP}:2381
+      - PATRONI_RESTAPI_LISTEN=0.0.0.0:8008
+      - PATRONI_RESTAPI_CONNECT_ADDRESS=${SERVER_B_IP}:8008
+      - PATRONI_POSTGRESQL_LISTEN=0.0.0.0:5432
+      - PATRONI_POSTGRESQL_CONNECT_ADDRESS=${SERVER_B_IP}:5432
+      - PATRONI_SUPERUSER_USERNAME=postgres
+      - PATRONI_SUPERUSER_PASSWORD=${PATRONI_SUPERUSER_PASSWORD}
+      - PATRONI_REPLICATION_USERNAME=replicator
+      - PATRONI_REPLICATION_PASSWORD=${PATRONI_REPLICATION_PASSWORD}
+    volumes:
+      - postgres2_data:/var/lib/postgresql/data
+      - ./patroni/patroni.yml:/etc/patroni/patroni.yml:ro
+    network_mode: host
+    depends_on:
+      - etcd2
+    stop_grace_period: 60s
+    shm_size: 256m
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "http://localhost:8008/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+    restart: unless-stopped
+
+  # HAProxy - Load balancer for PostgreSQL cluster (5000, 5001, 7000)
+  haproxy-b:
+    profiles: ["server-b"]
+    image: ${HAPROXY_IMAGE}
+    container_name: haproxy
+    environment:
+      - SERVER_A_IP=${SERVER_A_IP}
+      - SERVER_B_IP=${SERVER_B_IP}
+      - HAPROXY_STATS_USER=${HAPROXY_STATS_USER}
+      - HAPROXY_STATS_PASSWORD=${HAPROXY_STATS_PASSWORD}
+    volumes:
+      - ./haproxy/haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro
+    network_mode: host
+    depends_on:
+      - postgres2
+    restart: unless-stopped
+
+  # ---------------------------------------------------------------- Witness
+
+  # etcd Node 3 - third etcd vote (ports 2381, 2382)
+  etcd3:
+    profiles: ["witness"]
+    image: ${ETCD_IMAGE}
+    container_name: etcd3
+    command: ["/usr/local/bin/etcd"]
+    env_file: ./etcd/etcd.env
+    environment:
+      - ETCD_NAME=etcd3
+      - ETCD_LISTEN_CLIENT_URLS=http://0.0.0.0:2381
+      - ETCD_ADVERTISE_CLIENT_URLS=http://${WITNESS_IP}:2381
+      - ETCD_LISTEN_PEER_URLS=http://0.0.0.0:2382
+      - ETCD_INITIAL_ADVERTISE_PEER_URLS=http://${WITNESS_IP}:2382
+      - ETCD_INITIAL_CLUSTER=etcd1=http://${SERVER_A_IP}:2380,etcd2=http://${SERVER_B_IP}:2380,etcd3=http://${WITNESS_IP}:2382
+    volumes:
+      - etcd3_data:/etcd-data
+    network_mode: host
+    restart: unless-stopped
+
+volumes:
+  etcd1_data:
+  etcd2_data:
+  etcd3_data:
+  postgres1_data:
+  postgres2_data:
+  postgres3_data:
