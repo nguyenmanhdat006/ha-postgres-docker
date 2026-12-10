@@ -1,0 +1,34 @@
+# Environment and secrets
+.env
+.env.*
+!.env.example
+etcd.env
+
+# Docker local state
+*.pid
+*.sock
+.docker/
+
+# PostgreSQL and cluster data
+pgdata/
+postgres-data/
+postgresql/data/
+etcd/data/
+patroni/data/
+*.dump
+*.backup
+*.bak
+
+# Logs
+*.log
+logs/
+
+# Temporary and operating-system files
+*.tmp
+*.swp
+.DS_Store
+Thumbs.db
+
+# Editors and IDEs
+.vscode/
+.idea/
