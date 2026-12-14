@@ -7,18 +7,16 @@
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_DIR="$(dirname "$SCRIPT_DIR")"
 
-# Colors for output
 RED='\033[0;31m'
 GREEN='\033[0;32m'
 YELLOW='\033[1;33m'
 BLUE='\033[0;34m'
-NC='\033[0m' # No Color
+NC='\033[0m'
 
 # Load settings from .env
 cd "$PROJECT_DIR" || exit 1
 [ -f .env ] && { set -a; . ./.env; set +a; }
 
-# Function to print colored output
 print_status() {
     echo -e "${GREEN}[INFO]${NC} $1"
 }
@@ -60,7 +58,6 @@ is_local() {
     docker inspect "$1" >/dev/null 2>&1
 }
 
-# Function to check cluster status
 check_cluster_status() {
     print_header "Checking Cluster Status ($COMPOSE_PROFILES)"
 
@@ -88,7 +85,6 @@ init_cluster() {
     print_status "Done. Check the cluster with: $0 status"
 }
 
-# Function to start the services of this machine
 start_cluster() {
     print_header "Starting services on this machine ($COMPOSE_PROFILES)"
 
@@ -105,14 +101,12 @@ stop_cluster() {
     print_status "Services stopped. Data is kept in Docker volumes."
 }
 
-# Function to restart the services of this machine
 restart_cluster() {
     stop_cluster
     sleep 5
     start_cluster
 }
 
-# Function to show logs
 show_logs() {
     local service="$1"
 
@@ -142,7 +136,6 @@ connect_postgres() {
     fi
 }
 
-# Function to perform a planned switchover
 switchover() {
     print_header "Planned Switchover"
 
@@ -198,7 +191,6 @@ reinit_node() {
     docker exec -it "$(local_node)" patronictl reinit "$PATRONI_SCOPE" "$node"
 }
 
-# Function to show or edit cluster configuration
 show_config() {
     docker exec "$(local_node)" patronictl show-config
 }
@@ -207,7 +199,6 @@ edit_config() {
     docker exec -it "$(local_node)" patronictl edit-config
 }
 
-# Function to show help
 show_help() {
     echo "PostgreSQL HA Cluster Management Script"
     echo ""
@@ -239,7 +230,6 @@ show_help() {
     echo "  $0 failover                     # Test failover mechanism"
 }
 
-# Main script logic
 case "${1:-help}" in
     "init")
         init_cluster

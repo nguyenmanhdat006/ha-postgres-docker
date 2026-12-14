@@ -2,7 +2,6 @@
 .env
 .env.*
 !.env.example
-etcd.env
 
 # Docker local state
 *.pid

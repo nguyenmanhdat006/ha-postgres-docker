@@ -7,19 +7,16 @@
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_DIR="$(dirname "$SCRIPT_DIR")"
 
-# Colors for output
 RED='\033[0;31m'
 GREEN='\033[0;32m'
 YELLOW='\033[1;33m'
 BLUE='\033[0;34m'
-NC='\033[0m' # No Color
+NC='\033[0m'
 
-# Counters
 TOTAL_CHECKS=0
 PASSED_CHECKS=0
 FAILED_CHECKS=0
 
-# Function to run a health check
 run_check() {
     local check_name="$1"
     local check_command="$2"
@@ -82,7 +79,6 @@ first_running() {
     return 1
 }
 
-# Main health checks
 main() {
     cd "$PROJECT_DIR" || exit 1
 
@@ -112,13 +108,10 @@ main() {
     HAPROXY_SERVERS="$SERVER_A_IP $SERVER_B_IP"
     STATS_AUTH="$HAPROXY_STATS_USER:$HAPROXY_STATS_PASSWORD"
 
-    # Check if Docker is running
     run_check "Docker daemon" "docker info"
 
-    # Check if Docker Compose is available
     run_check "Docker Compose" "docker compose version"
 
-    # Check if local containers are running
     for c in $LOCAL_CONTAINERS; do
         run_check "$c container (local)" "[ \"\$(docker inspect -f '{{.State.Running}}' $c)\" = true ]"
     done
@@ -146,7 +139,6 @@ main() {
     run_check "Exactly one leader" \
         "[ \$(docker exec $LOCAL_NODE patronictl list -f json | grep -o '\"Role\": \"Leader\"' | wc -l) -eq 1 ]"
 
-    # Check PostgreSQL connectivity
     for n in $NODES; do
         IFS=: read -r name host pgport apiport <<< "$n"
         run_check "PostgreSQL direct to $name ($host:$pgport)" "docker exec $LOCAL_NODE pg_isready -h $host -p $pgport"
@@ -162,10 +154,8 @@ main() {
     echo ""
     print_header "Detailed Status Information"
 
-    # Show detailed Patroni cluster status
     run_detailed_check "Patroni Cluster Status" "docker exec $LOCAL_NODE patronictl list"
 
-    # Show etcd cluster status
     run_detailed_check "etcd Members" "docker exec $LOCAL_ETCD etcdctl --endpoints=$ETCD_ENDPOINTS endpoint status -w table"
 
     # Show PostgreSQL replication status on the leader
@@ -182,5 +172,4 @@ main() {
     print_summary
 }
 
-# Run the health checks
 main "$@"
