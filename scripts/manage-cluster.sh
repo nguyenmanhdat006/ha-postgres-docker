@@ -1,8 +1,8 @@
 #!/bin/bash
 
-# PostgreSQL HA Cluster Management Script
-# This script provides utilities for managing the PostgreSQL HA cluster
-# Commands that start/stop containers only act on THIS machine
+# Script quản lý cluster PostgreSQL HA
+# Script này cung cấp các tiện ích quản lý cluster PostgreSQL HA
+# Các lệnh start/stop container chỉ tác động lên máy NÀY
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_DIR="$(dirname "$SCRIPT_DIR")"
@@ -13,7 +13,7 @@ YELLOW='\033[1;33m'
 BLUE='\033[0;34m'
 NC='\033[0m'
 
-# Load settings from .env
+# Load setting từ .env
 cd "$PROJECT_DIR" || exit 1
 [ -f .env ] && { set -a; . ./.env; set +a; }
 
@@ -35,7 +35,7 @@ print_header() {
     echo -e "${BLUE}========================================${NC}"
 }
 
-# Function to find a running PostgreSQL container on this machine
+# Function tìm một container PostgreSQL đang chạy trên máy này
 local_node() {
     for node in postgres1 postgres2 postgres3; do
         if [ "$(docker inspect -f '{{.State.Running}}' "$node" 2>/dev/null)" = true ]; then
@@ -47,13 +47,13 @@ local_node() {
     return 1
 }
 
-# Function to find the current leader
+# Function tìm leader hiện tại
 get_leader() {
     docker exec "$(local_node)" patronictl list -f json 2>/dev/null \
         | tr '{' '\n' | grep '"Role": "Leader"' | grep -o '"Member": "[^"]*"' | cut -d'"' -f4
 }
 
-# Function to check if a container exists on this machine
+# Function kiểm tra một container có tồn tại trên máy này không
 is_local() {
     docker inspect "$1" >/dev/null 2>&1
 }
@@ -61,7 +61,7 @@ is_local() {
 check_cluster_status() {
     print_header "Checking Cluster Status ($COMPOSE_PROFILES)"
 
-    # Check containers on this machine
+    # Kiểm tra các container trên máy này
     print_status "Containers on this machine:"
     docker compose ps
 
@@ -72,7 +72,7 @@ check_cluster_status() {
     docker exec "$node" patronictl list
 }
 
-# Function to initialize the services of this machine (Patroni bootstraps automatically)
+# Function init các service của máy này (Patroni tự bootstrap)
 init_cluster() {
     print_header "Initializing services on this machine ($COMPOSE_PROFILES)"
 
@@ -92,7 +92,7 @@ start_cluster() {
     docker compose ps
 }
 
-# Function to stop the services of this machine (data is kept in volumes)
+# Function stop các service của máy này (data được giữ trong volume)
 stop_cluster() {
     print_header "Stopping services on this machine ($COMPOSE_PROFILES)"
 
@@ -119,7 +119,7 @@ show_logs() {
     fi
 }
 
-# Function to connect to PostgreSQL through HAProxy
+# Function connect đến PostgreSQL qua HAProxy
 connect_postgres() {
     local port="${1:-5000}"
     local user="${2:-postgres}"
@@ -142,7 +142,7 @@ switchover() {
     docker exec -it "$(local_node)" patronictl switchover
 }
 
-# Function to perform failover test (the leader must run on this machine)
+# Function test failover (leader phải đang chạy trên máy này)
 test_failover() {
     print_header "Testing Failover"
 
@@ -181,7 +181,7 @@ test_failover() {
     docker exec "$(local_node)" patronictl list
 }
 
-# Function to rebuild a replica from the leader
+# Function rebuild một replica từ leader
 reinit_node() {
     local node="$1"
 
@@ -222,12 +222,12 @@ show_help() {
     echo "  help                         Show this help message"
     echo ""
     echo "Examples:"
-    echo "  $0 init                         # First start on this machine"
+    echo "  $0 init                         # Start lần đầu trên máy này"
     echo "  $0 status                       # Check cluster status"
-    echo "  $0 logs postgres1               # Show logs for postgres1"
-    echo "  $0 connect 5001                 # Connect to a replica (read-only)"
-    echo "  $0 connect 5000 app appdb       # Connect as application user"
-    echo "  $0 failover                     # Test failover mechanism"
+    echo "  $0 logs postgres1               # Xem log của postgres1"
+    echo "  $0 connect 5001                 # Connect đến replica (read-only)"
+    echo "  $0 connect 5000 app appdb       # Connect bằng application user"
+    echo "  $0 failover                     # Test cơ chế failover"
 }
 
 case "${1:-help}" in

@@ -1,12 +1,13 @@
 services:
   # ---------------------------------------------------------------- Server A
 
-  # etcd Node 1 - Distributed key-value store for Patroni cluster coordination
+  # etcd Node 1: khởi tạo cụm 3 node luôn, Patroni cần biết ai là Leader
+  # etcd 3 được tạo cùng luôn cùng với etcd 1, lần đầu khởi động 2/3 -> vẫn bầu được -> sau đó etcd 2 join
   etcd1:
-    profiles: ["server-a"]
+    profiles: [ "server-a" ]
     image: ${ETCD_IMAGE}
     container_name: etcd1
-    command: ["/usr/local/bin/etcd"]
+    command: [ "/usr/local/bin/etcd" ]
     env_file: ./etcd/etcd.env
     environment:
       - ETCD_NAME=etcd1
@@ -21,11 +22,16 @@ services:
     restart: unless-stopped
 
   # PostgreSQL Node 1 - PostgreSQL 16 + Patroni (ports 5432, 8008)
+  # Postgres 1 chạy đầu tiên -> lên làm primary
   postgres1:
-    profiles: ["server-a"]
+    profiles: [ "server-a" ]
+
+    # Công thức: build từ patroni/Dockerfile
     build:
       context: ./patroni
+    # Tên: đặt cho image là postgres-ha/patroni:16
     image: ${PATRONI_IMAGE}
+    # Không bao giờ tải image từ Internet
     pull_policy: never
     container_name: postgres1
     environment:
@@ -50,7 +56,7 @@ services:
     stop_grace_period: 60s
     shm_size: 256m
     healthcheck:
-      test: ["CMD", "curl", "-fs", "http://localhost:8008/health"]
+      test: [ "CMD", "curl", "-fs", "http://localhost:8008/health" ]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -59,7 +65,7 @@ services:
 
   # PostgreSQL Node 3 - PostgreSQL 16 + Patroni (ports 5433, 8009)
   postgres3:
-    profiles: ["server-a"]
+    profiles: [ "server-a" ]
     image: ${PATRONI_IMAGE}
     pull_policy: never
     container_name: postgres3
@@ -85,16 +91,16 @@ services:
     stop_grace_period: 60s
     shm_size: 256m
     healthcheck:
-      test: ["CMD", "curl", "-fs", "http://localhost:8009/health"]
+      test: [ "CMD", "curl", "-fs", "http://localhost:8009/health" ]
       interval: 10s
       timeout: 5s
       retries: 5
       start_period: 60s
     restart: unless-stopped
 
-  # HAProxy - Load balancer for PostgreSQL cluster (5000, 5001, 7000)
+  # HAProxy - Load balancer cho cluster PostgreSQL (5000, 5001, 7000)
   haproxy-a:
-    profiles: ["server-a"]
+    profiles: [ "server-a" ]
     image: ${HAPROXY_IMAGE}
     container_name: haproxy
     environment:
@@ -113,10 +119,10 @@ services:
 
   # etcd Node 2
   etcd2:
-    profiles: ["server-b"]
+    profiles: [ "server-b" ]
     image: ${ETCD_IMAGE}
     container_name: etcd2
-    command: ["/usr/local/bin/etcd"]
+    command: [ "/usr/local/bin/etcd" ]
     env_file: ./etcd/etcd.env
     environment:
       - ETCD_NAME=etcd2
@@ -132,7 +138,7 @@ services:
 
   # PostgreSQL Node 2 - PostgreSQL 16 + Patroni (ports 5432, 8008)
   postgres2:
-    profiles: ["server-b"]
+    profiles: [ "server-b" ]
     build:
       context: ./patroni
     image: ${PATRONI_IMAGE}
@@ -160,16 +166,16 @@ services:
     stop_grace_period: 60s
     shm_size: 256m
     healthcheck:
-      test: ["CMD", "curl", "-fs", "http://localhost:8008/health"]
+      test: [ "CMD", "curl", "-fs", "http://localhost:8008/health" ]
       interval: 10s
       timeout: 5s
       retries: 5
       start_period: 60s
     restart: unless-stopped
 
-  # HAProxy - Load balancer for PostgreSQL cluster (5000, 5001, 7000)
+  # HAProxy - Load balancer cho cluster PostgreSQL (5000, 5001, 7000)
   haproxy-b:
-    profiles: ["server-b"]
+    profiles: [ "server-b" ]
     image: ${HAPROXY_IMAGE}
     container_name: haproxy
     environment:
@@ -186,12 +192,13 @@ services:
 
   # ---------------------------------------------------------------- Witness
 
-  # etcd Node 3 - third etcd vote (ports 2381, 2382)
+  # etcd Node 3 - etcd vote thứ ba (port 2381, 2382)
+  # phiếu thứ 3
   etcd3:
-    profiles: ["witness"]
+    profiles: [ "witness" ]
     image: ${ETCD_IMAGE}
     container_name: etcd3
-    command: ["/usr/local/bin/etcd"]
+    command: [ "/usr/local/bin/etcd" ]
     env_file: ./etcd/etcd.env
     environment:
       - ETCD_NAME=etcd3
