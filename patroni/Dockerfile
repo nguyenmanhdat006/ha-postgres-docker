@@ -1,17 +1,11 @@
-FROM postgres:16-bookworm
+FROM postgres:16.16-trixie
 
-# Install Python and required packages
+# Install Patroni from the PGDG apt repository (pinned version)
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    python3 \
-    python3-pip \
+    "patroni=4.1.5-*" \
+    python3-etcd \
     curl \
     && rm -rf /var/lib/apt/lists/*
-
-# Install Patroni and its dependencies (pinned versions)
-# --break-system-packages: Debian bookworm blocks pip installs into system Python by default
-RUN pip3 install --no-cache-dir --break-system-packages \
-    "patroni[etcd3]==4.1.5" \
-    "psycopg2-binary==2.9.13"
 
 # Let patronictl find the config file without -c
 ENV PATRONICTL_CONFIG_FILE=/etc/patroni/patroni.yml
