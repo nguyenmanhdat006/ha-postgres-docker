@@ -1,15 +1,14 @@
-# Environment and secrets
+# Environment và secret
 .env
 .env.*
 !.env.example
-etcd.env
 
 # Docker local state
 *.pid
 *.sock
 .docker/
 
-# PostgreSQL and cluster data
+# Data của PostgreSQL và cluster
 pgdata/
 postgres-data/
 postgresql/data/
@@ -19,16 +18,16 @@ patroni/data/
 *.backup
 *.bak
 
-# Logs
+# Log
 *.log
 logs/
 
-# Temporary and operating-system files
+# File tạm và file của OS
 *.tmp
 *.swp
 .DS_Store
 Thumbs.db
 
-# Editors and IDEs
+# Editor và IDE
 .vscode/
 .idea/

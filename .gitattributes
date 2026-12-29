@@ -1,2 +1,2 @@
-# Keep Linux line endings for all text files (scripts and configs run on Linux)
+# Giữ line ending kiểu Linux cho mọi file text (script và config chạy trên Linux)
 * text=auto eol=lf
