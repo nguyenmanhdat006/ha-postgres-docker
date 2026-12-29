@@ -42,11 +42,11 @@ bootstrap:
         log_lock_waits: "on"
         log_temp_files: 0
       # Client authentication (Patroni quản lý toàn bộ file pg_hba.conf)
-      # samenet: mọi address cùng subnet với server
+      # replication mở cho mọi IPv4 vì 2 server có thể khác subnet; giới hạn port 5432/5433 bằng firewall
       pg_hba:
         - local all all peer
         - host replication replicator 127.0.0.1/32 scram-sha-256
-        - host replication replicator samenet scram-sha-256
+        - host replication replicator 0.0.0.0/0 scram-sha-256
         - host all all 0.0.0.0/0 scram-sha-256
 
   # Option cho initdb trong lần bootstrap đầu tiên
