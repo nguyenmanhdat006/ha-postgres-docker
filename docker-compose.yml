@@ -54,7 +54,7 @@ services:
     depends_on:
       - etcd1
     stop_grace_period: 60s
-    shm_size: 256m
+    shm_size: 1g
     healthcheck:
       test: [ "CMD", "curl", "-fs", "http://localhost:8008/health" ]
       interval: 10s
@@ -89,7 +89,7 @@ services:
     depends_on:
       - postgres1
     stop_grace_period: 60s
-    shm_size: 256m
+    shm_size: 1g
     healthcheck:
       test: [ "CMD", "curl", "-fs", "http://localhost:8009/health" ]
       interval: 10s
@@ -164,7 +164,7 @@ services:
     depends_on:
       - etcd2
     stop_grace_period: 60s
-    shm_size: 256m
+    shm_size: 1g
     healthcheck:
       test: [ "CMD", "curl", "-fs", "http://localhost:8008/health" ]
       interval: 10s
