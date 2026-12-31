@@ -60,6 +60,10 @@ postgresql:
   listen: 0.0.0.0:5432
   data_dir: /var/lib/postgresql/data/pgdata
   bin_dir: /usr/lib/postgresql/15/bin
+  # Chép replica: checkpoint ngay và nén dữ liệu trên đường truyền
+  basebackup:
+    checkpoint: fast
+    compress: server-zstd
   pgpass: /tmp/pgpass
   parameters:
     unix_socket_directories: "/var/run/postgresql"
