@@ -21,7 +21,7 @@ services:
     network_mode: host
     restart: unless-stopped
 
-  # PostgreSQL Node 1 - PostgreSQL 16 + Patroni (ports 5432, 8008)
+  # PostgreSQL Node 1 - PostgreSQL 15 + Patroni (ports 5432, 8008)
   # Postgres 1 chạy đầu tiên -> lên làm primary
   postgres1:
     profiles: [ "server-a" ]
@@ -29,7 +29,7 @@ services:
     # Công thức: build từ patroni/Dockerfile
     build:
       context: ./patroni
-    # Tên: đặt cho image là postgres-ha/patroni:16
+    # Tên: đặt cho image là postgres-ha/patroni:15
     image: ${PATRONI_IMAGE}
     # Không bao giờ tải image từ Internet
     pull_policy: never
@@ -63,7 +63,7 @@ services:
       start_period: 60s
     restart: unless-stopped
 
-  # PostgreSQL Node 3 - PostgreSQL 16 + Patroni (ports 5433, 8009)
+  # PostgreSQL Node 3 - PostgreSQL 15 + Patroni (ports 5433, 8009)
   postgres3:
     profiles: [ "server-a" ]
     image: ${PATRONI_IMAGE}
@@ -136,7 +136,7 @@ services:
     network_mode: host
     restart: unless-stopped
 
-  # PostgreSQL Node 2 - PostgreSQL 16 + Patroni (ports 5432, 8008)
+  # PostgreSQL Node 2 - PostgreSQL 15 + Patroni (ports 5432, 8008)
   postgres2:
     profiles: [ "server-b" ]
     build:

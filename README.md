@@ -2,7 +2,7 @@
 
 Cụm PostgreSQL có tính sẵn sàng cao chạy bằng Docker Compose trên 2 server:
 
-- **PostgreSQL 16.16** (image `postgres:16.16-trixie` chính thức) + **Patroni 4.1.5**: 3 node (1 Leader, 2 Replica)
+- **PostgreSQL 15.20** (image `postgres:15.20-trixie` chính thức) + **Patroni 4.1.5**: 3 node (1 Leader, 2 Replica)
 - **etcd 3.6.17**: 3 thành viên, lưu trạng thái cụm và khóa Leader
 - **HAProxy 2.8.33**: 2 instance (mỗi server một), điểm kết nối cho ứng dụng
 
@@ -74,7 +74,7 @@ postgres-ha-cluster/
 | Docker | Docker Engine 24+ và Docker Compose v2 (2.20+) |
 | Tài nguyên | Server A: tối thiểu 2 CPU, 4 GB RAM. Server B: tối thiểu 2 CPU, 2 GB RAM |
 | Mạng | 2 server thông nhau ở các cổng trong mục 1. Ứng dụng tới được cổng 5000, 5001 của cả 2 server |
-| Internet | Cần khi build lần đầu: tải image `postgres:16.16-trixie`, `haproxy:2.8.33`, `etcd:v3.6.17` và cài Patroni từ kho PGDG bằng `apt` |
+| Internet | Cần khi build lần đầu: tải image `postgres:15.20-trixie`, `haproxy:2.8.33`, `etcd:v3.6.17` và cài Patroni từ kho PGDG bằng `apt` |
 | Cổng trống | Các cổng trong mục 1 chưa bị dịch vụ khác chiếm (PostgreSQL, etcd, HAProxy cài trực tiếp...) |
 
 ---

@@ -59,7 +59,7 @@ bootstrap:
 postgresql:
   listen: 0.0.0.0:5432
   data_dir: /var/lib/postgresql/data/pgdata
-  bin_dir: /usr/lib/postgresql/16/bin
+  bin_dir: /usr/lib/postgresql/15/bin
   pgpass: /tmp/pgpass
   parameters:
     unix_socket_directories: "/var/run/postgresql"

@@ -1,5 +1,5 @@
 # Debian 13 - dùng alpine thì không có apt
-FROM postgres:16.16-trixie 
+FROM postgres:15.20-trixie 
 
 # Cài Patroni từ kho PGDG
 RUN apt-get update && apt-get install -y --no-install-recommends \
